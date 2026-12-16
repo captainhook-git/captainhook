@@ -316,9 +316,10 @@ abstract class Hook extends RepositoryAware
             return;
         }
 
-        $io     = new IO\CollectorIO($this->io);
-        $status = ActionLog::ACTION_SUCCEEDED;
-        $timer  = Timer::createAndStart();
+        $io            = new IO\CollectorIO($this->io);
+        $status        = ActionLog::ACTION_SUCCEEDED;
+        $timer         = Timer::createAndStart();
+        $actionStarted = false;
 
         try {
             if (!$this->doConditionsApply($action->getConditions(), $io)) {
@@ -326,6 +327,7 @@ abstract class Hook extends RepositoryAware
                 return;
             }
 
+            $actionStarted = true;
             $this->beforeAction($action);
 
             // The beforeAction() method may indicate that the current and all
@@ -349,7 +351,9 @@ abstract class Hook extends RepositoryAware
             $io->write('<fg=yellow>' . $e->getMessage() . '</>');
         } finally {
             $this->hookLog->addActionLog(new ActionLog($action, $status, $io->getMessages()));
-            $this->afterAction($action);
+            if ($actionStarted) {
+                $this->afterAction($action);
+            }
         }
     }
 

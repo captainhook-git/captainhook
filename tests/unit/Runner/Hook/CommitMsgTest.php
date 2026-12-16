@@ -11,6 +11,7 @@
 
 namespace CaptainHook\App\Runner\Hook;
 
+use CaptainHook\App\Config;
 use CaptainHook\App\Config\Mockery as ConfigMockery;
 use CaptainHook\App\Console\IO\Mockery as IOMockery;
 use CaptainHook\App\Git\DummyRepo;
@@ -58,6 +59,34 @@ class CommitMsgTest extends TestCase
         $config->expects($this->atLeastOnce())->method('isHookEnabled')->willReturn(true);
         $io->expects($this->atLeast(1))->method('write');
         $io->expects($this->once())->method('getArgument')->willReturn(CH_PATH_FILES . '/git/message/valid.txt');
+
+        $runner = new CommitMsg($io, $config, $repo);
+        $runner->run();
+    }
+
+    /**
+     * A skipped PHP action must not access the message that beforeAction() would have loaded.
+     */
+    public function testSkipPhpActionWhenBranchDoesNotMatch(): void
+    {
+        $io = $this->createIOMock();
+        $io->method('getArgument')->willReturn(CH_PATH_FILES . '/git/message/valid.txt');
+
+        $dummy    = new DummyRepo(['hooks' => ['commit-msg' => '# hook script']]);
+        $repo     = $this->createRepositoryMock($dummy->getRoot(), $dummy->getHookDir());
+        $configOp = $this->createGitConfigOperator();
+        $configOp->method('getSettingSafely')->willReturn('#');
+        $repo->method('getConfigOperator')->willReturn($configOp);
+        $info = $this->createGitInfoOperator('', 'topic');
+        $repo->expects($this->once())->method('getInfoOperator')->willReturn($info);
+        $repo->expects($this->once())->method('setCommitMsg');
+
+        $config = new Config('captainhook.json', false, ['fail-on-first-error' => false]);
+        $hook   = $config->getHookConfig('commit-msg');
+        $hook->setEnabled(true);
+        $hook->addAction(new Config\Action('CaptainHook.Debug.Fail', [], [
+            ['exec' => 'CaptainHook.Status.OnMatchingBranch', 'args' => ['/^main$/']]
+        ]));
 
         $runner = new CommitMsg($io, $config, $repo);
         $runner->run();
