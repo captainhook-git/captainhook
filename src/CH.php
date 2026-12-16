@@ -26,7 +26,7 @@ final class CH
     /**
      * Current CaptainHook version
      */
-    public const VERSION = '5.29.3';
+    public const VERSION = '5.29.4';
 
     /**
      * Release date of the current version
