@@ -230,6 +230,19 @@ class ConfigTest extends TestCase
         $this->assertCount(1, $json['pre-commit']['actions']);
     }
 
+    public function testExportsDisabledHookWithIncludedActionsToJson(): void
+    {
+        $includedAction = new Action('bar');
+        $includedAction->markIncluded();
+
+        $config = new Config('foo.json', true, []);
+        $config->getHookConfig('pre-push')->setEnabled(false);
+        $config->getHookConfig('pre-push')->addAction($includedAction);
+
+        $json = $config->getJsonData();
+        $this->assertSame(['enabled' => false, 'actions' => []], $json['pre-push']);
+    }
+
     public function testGetPluginsReturnsEmptyArray(): void
     {
         $config = new Config('foo.json');

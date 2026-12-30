@@ -398,8 +398,10 @@ class Config
         }
 
         foreach (Hooks::getValidHooks() as $hook => $value) {
-            if ($this->hooks[$hook]->hasLocalActions()) {
-                $data[$hook] = $this->hooks[$hook]->getJsonData();
+            $hookConfig = $this->hooks[$hook];
+            // a disabled hook with included actions has to be kept, otherwise the include would enable it again
+            if ($hookConfig->hasLocalActions() || (!$hookConfig->isEnabled() && $hookConfig->hasActions())) {
+                $data[$hook] = $hookConfig->getJsonData();
             }
         }
         return $data;
