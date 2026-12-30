@@ -142,14 +142,21 @@ class InjectIssueKeyFromBranch implements Action, Constrained
 
         $issueID = $this->modify($issueID, (string) $options->get('modify', ''));
 
+        // without a blank line after the subject the second line is part of the body as well
+        $separator = PHP_EOL . PHP_EOL;
+        $body      = $msg->getBody();
+        if (trim($msg->getContentLine(1)) !== '') {
+            $separator = PHP_EOL;
+            $body      = substr($msg->getContent(), strlen($msg->getSubject() . PHP_EOL));
+        }
+
         // overwrite either subject or body
         $pattern          = $this->handlePrefixAndSuffix($mode, $options);
-        $msgData          = [self::TARGET_SUBJECT => $msg->getSubject(), self::TARGET_BODY => $msg->getBody()];
+        $msgData          = [self::TARGET_SUBJECT => $msg->getSubject(), self::TARGET_BODY => $body];
         $msgData[$target] = $this->injectIssueId($issueID, $msgData[$target], $mode, $pattern);
 
         // combine all the parts to create a new commit message
-        $msgText = $msgData[self::TARGET_SUBJECT] . PHP_EOL
-                   . PHP_EOL
+        $msgText = $msgData[self::TARGET_SUBJECT] . $separator
                    . $msgData[self::TARGET_BODY] . PHP_EOL
                    . $msg->getComments();
 

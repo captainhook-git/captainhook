@@ -267,4 +267,26 @@ class InjectIssueKeyFromBranchTest extends TestCase
 
         $this->assertEquals('ABCD-12345 foo', $repo->getCommitMsg()->getSubject());
     }
+
+    public function testKeepsSecondLineWithoutBlankLineAfterSubject(): void
+    {
+        $repo = new RepoMock();
+        $info = $this->createGitInfoOperator('5.0.0', 'feature/ABCD-12345-foo-bar-baz');
+
+        $repo->setCommitMsg(new CommitMessage('foo' . PHP_EOL . 'bar' . PHP_EOL . 'baz'));
+        $repo->setInfoOperator($info);
+
+        $io      = $this->createIOMock();
+        $config  = $this->createConfigMock();
+        $action  = $this->createActionConfigMock();
+        $action->method('getOptions')->willReturn(new Options([]));
+
+        $hook = new InjectIssueKeyFromBranch();
+        $hook->execute($config, $io, $repo, $action);
+
+        $this->assertEquals(
+            'foo' . PHP_EOL . 'bar' . PHP_EOL . 'baz ABCD-12345' . PHP_EOL,
+            $repo->getCommitMsg()->getRawContent()
+        );
+    }
 }
